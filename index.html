@@ -424,6 +424,20 @@
             <button id="btn-back-to-play" class="text-xs font-bold text-emerald-700 hover:underline">+ New Game</button>
           </div>
 
+          <!-- Mandatory Quick 3-Move Checkup Banner -->
+          <div id="quick-review-card" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div id="quick-review-title" class="text-xs font-extrabold text-indigo-900">🦉 Quick Checkup (1 of 3 Moves)</div>
+                <div id="quick-review-sub" class="text-[11px] text-indigo-800">Check these key moves to unlock your next game!</div>
+              </div>
+              <div id="quick-review-dots" class="flex items-center gap-1 text-base"></div>
+            </div>
+            <button id="btn-quick-next" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">
+              Next Key Move ▶
+            </button>
+          </div>
+
           <!-- Accuracy & Badge Summary -->
           <div class="grid grid-cols-3 gap-2">
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
@@ -506,13 +520,13 @@
     <div class="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full text-center pop-in">
       <div id="go-emoji" class="text-5xl mb-2">🏆</div>
       <h3 id="go-title" class="text-xl font-extrabold text-slate-900 mb-1">Checkmate!</h3>
-      <p id="go-subtitle" class="text-sm text-slate-600 mb-2">Great game, Milo!</p>
+      <p id="go-subtitle" class="text-sm text-slate-600 mb-2">Great game, Ollie!</p>
       <p id="go-progression-note" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mb-4"></p>
       <div class="flex flex-col gap-2">
         <button id="btn-go-review" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm">
-          🔍 Review Game with Coach Hoot
+          🔍 Quick 3-Move Checkup with Coach Hoot
         </button>
-        <button id="btn-go-rematch" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+        <button id="btn-go-rematch" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
           ⚡ Play Next Challenge
         </button>
       </div>
@@ -1689,12 +1703,17 @@
     lastMove: null,
     botThinking: false,
 
-    // Review state
+    // Review state (with mandatory <= 3-move post-game checkup)
     reviewData: [],
     reviewIndex: -1,
     retryActive: false,
     retrySolvedIndices: new Set(),
     reviewAccuracy: 0,
+    mandatoryReviewPending: false,
+    quickReviewIndices: [],
+    quickReviewStep: 0,
+    quickReviewCompleted: new Set(),
+    quickReviewRewarded: false,
 
     // Puzzle state
     puzzleTab: 'bank',
@@ -2072,7 +2091,14 @@
   // =========================================================================
   // 13. PLAY MODE & ADAPTIVE PROGRESSION ENGINE
   // =========================================================================
-  function startNewGame(useAdaptiveNext = false) {
+  function startNewGame(useAdaptiveNext = false, forceBypass = false) {
+    if (state.mandatoryReviewPending && !forceBypass) {
+      const left = Math.max(1, state.quickReviewIndices.length - state.quickReviewCompleted.size);
+      showToast(`Finish your quick ${left}-move checkup with Coach Hoot first!`);
+      if (!state.reviewData.length) runGameReview();
+      else switchTab('review', false);
+      return;
+    }
     cancelPendingBot();
     if (useAdaptiveNext) {
       const q = getQuestInfo(state.progression.miloRating);
@@ -2094,6 +2120,12 @@
     state.reviewData = [];
     state.reviewIndex = -1;
     state.retryActive = false;
+    state.mandatoryReviewPending = false;
+    state.quickReviewIndices = [];
+    state.quickReviewStep = 0;
+    state.quickReviewCompleted = new Set();
+    state.quickReviewRewarded = false;
+    $('quick-review-card').classList.add('hidden');
 
     state.flipped = state.playerColor === 'b';
     $('player-color-tag').textContent = state.playerColor === 'w' ? 'White' : 'Black';
@@ -2189,6 +2221,10 @@
 
   function finishGame(status) {
     cancelPendingBot();
+    state.mandatoryReviewPending = true;
+    state.quickReviewCompleted = new Set();
+    state.quickReviewRewarded = false;
+    $('btn-go-rematch').classList.add('hidden');
     const modal = $('gameover-modal');
     const won = status.winner === state.playerColor;
     const draw = status.winner === 'draw';
@@ -2316,6 +2352,7 @@
           evalAfter,
           bestMove: beforeAnalysis.bestMove,
           bestSAN,
+          winDrop: Math.max(0, winBeforeSide - winAfterSide),
           cls,
           motif,
           aiExplanation: null
@@ -2377,9 +2414,119 @@
       renderReviewSparkline();
       renderReviewMoveList();
 
-      const firstFix = results.findIndex(r => r.isMilo && (r.cls.key === 'mistake' || r.cls.key === 'blunder'));
-      goToReviewPly(firstFix >= 0 ? firstFix : 0);
+      state.quickReviewIndices = selectQuickReviewMoments(results);
+      state.quickReviewStep = 0;
+      state.quickReviewCompleted = new Set();
+
+      if (state.quickReviewIndices.length > 0) {
+        updateQuickReviewUI();
+        goToReviewPly(state.quickReviewIndices[0]);
+      } else {
+        state.mandatoryReviewPending = false;
+        $('quick-review-card').classList.add('hidden');
+        goToReviewPly(0);
+      }
     }, 50);
+  }
+
+  function selectQuickReviewMoments(results) {
+    const ollieMoves = results.filter(r => r.isMilo);
+    if (!ollieMoves.length) return [];
+
+    // Priority 1: Biggest Mistakes & Blunders (up to 3)
+    const fixes = ollieMoves
+      .filter(r => r.cls.key === 'blunder' || r.cls.key === 'mistake')
+      .sort((a, b) => b.winDrop - a.winDrop);
+
+    const chosen = fixes.slice(0, 3);
+
+    // Priority 2: If fewer than 3, fill with Inaccuracies then Best/Brilliant highlights
+    if (chosen.length < 3) {
+      const inacc = ollieMoves
+        .filter(r => r.cls.key === 'inaccuracy' && !chosen.includes(r))
+        .sort((a, b) => b.winDrop - a.winDrop);
+      for (const m of inacc) {
+        if (chosen.length >= 3) break;
+        chosen.push(m);
+      }
+    }
+    if (chosen.length < 3) {
+      const highlights = ollieMoves
+        .filter(r => !chosen.includes(r))
+        .sort((a, b) => {
+          const rank = k => k === 'brilliant' ? 3 : (k === 'best' ? 2 : 1);
+          return rank(b.cls.key) - rank(a.cls.key) || b.index - a.index;
+        });
+      for (const m of highlights) {
+        if (chosen.length >= 3) break;
+        chosen.push(m);
+      }
+    }
+
+    // Chronological order, strictly capped at <= 3 moves
+    return chosen.slice(0, 3).sort((a, b) => a.index - b.index).map(r => r.index);
+  }
+
+  function markQuickMoveComplete(plyIdx) {
+    if (!state.quickReviewIndices.includes(plyIdx)) return;
+    state.quickReviewCompleted.add(plyIdx);
+    const allDone = state.quickReviewCompleted.size >= state.quickReviewIndices.length;
+    if (allDone && state.mandatoryReviewPending) {
+      state.mandatoryReviewPending = false;
+      if (!state.quickReviewRewarded) {
+        state.quickReviewRewarded = true;
+        addGems(10);
+        playSfx('success');
+        showToast('🎉 Checkup Complete! Next game unlocked (+10 💎)');
+      }
+    }
+    updateQuickReviewUI();
+  }
+
+  function updateQuickReviewUI() {
+    const card = $('quick-review-card');
+    const total = state.quickReviewIndices.length;
+    if (!total) {
+      card.classList.add('hidden');
+      return;
+    }
+    card.classList.remove('hidden');
+
+    const doneCount = state.quickReviewCompleted.size;
+    const allDone = doneCount >= total;
+    const curStepPos = Math.max(0, state.quickReviewIndices.indexOf(state.reviewIndex));
+
+    $('quick-review-dots').innerHTML = state.quickReviewIndices.map((plyIdx, i) => {
+      const isDone = state.quickReviewCompleted.has(plyIdx);
+      const isCur = plyIdx === state.reviewIndex;
+      return `<span class="px-1.5 py-0.5 rounded-full text-xs font-extrabold ${
+        isDone ? 'bg-emerald-500 text-white' : (isCur ? 'bg-indigo-600 text-white' : 'bg-white text-indigo-400 border border-indigo-200')
+      }">${isDone ? '✓' : (i + 1)}</span>`;
+    }).join('');
+
+    const btn = $('btn-quick-next');
+    if (allDone) {
+      card.className = 'bg-emerald-50 border-2 border-emerald-300 rounded-xl p-3 flex flex-col gap-2';
+      $('quick-review-title').textContent = `✅ Checkup Complete! (${total} of ${total} Moves)`;
+      $('quick-review-title').className = 'text-xs font-extrabold text-emerald-900';
+      $('quick-review-sub').textContent = 'Awesome job learning with Coach Hoot! Ready for your next match?';
+      $('quick-review-sub').className = 'text-[11px] text-emerald-800';
+      btn.textContent = '⚡ Play Next Challenge';
+      btn.className = 'w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm';
+      $('btn-back-to-play').textContent = '+ New Game';
+    } else {
+      card.className = 'bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3 flex flex-col gap-2';
+      $('quick-review-title').textContent = `🦉 Quick Checkup (Move ${curStepPos + 1} of ${total})`;
+      $('quick-review-title').className = 'text-xs font-extrabold text-indigo-900';
+      $('quick-review-sub').textContent = state.retryActive
+        ? 'Try a better move on the board (or tap Show Best Move) to check off this move!'
+        : `Checked ${doneCount} of ${total} key moves to unlock your next game.`;
+      $('quick-review-sub').className = 'text-[11px] text-indigo-800';
+      const remaining = state.quickReviewIndices.find(idx => !state.quickReviewCompleted.has(idx) && idx !== state.reviewIndex);
+      btn.textContent = remaining !== undefined ? 'Next Key Move ▶' : 'Finish This Move Above ☝️';
+      btn.className = 'w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm';
+      $('btn-back-to-play').textContent = `🔒 ${total - doneCount} Move${total - doneCount > 1 ? 's' : ''} Left`;
+    }
   }
 
   function renderReviewSparkline() {
@@ -2474,6 +2621,7 @@
 
       const hintMsg = `On move ${d.moveNum}, you played ${d.san} (${d.cls.tag}). ${d.motif ? d.motif.hint : 'Can you spot a stronger move on the board?'}`;
       setCoachMessage(hintMsg, d.cls, true);
+      updateQuickReviewUI();
     } else {
       state.retryActive = false;
       $('retry-bar').classList.remove('hidden');
@@ -2503,6 +2651,8 @@
         else msg = `${d.san} was an ${d.cls.tag}. Playing ${d.bestSAN} was stronger here.`;
       }
       setCoachMessage(msg, d.cls, d.isMilo);
+      markQuickMoveComplete(d.index);
+      updateQuickReviewUI();
     }
   }
 
@@ -2532,6 +2682,7 @@
       $('retry-status-pill').textContent = '🎉 Awesome fix! (+10 💎)';
       $('retry-status-pill').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
       setCoachMessage(`Yes!! ${mv.san} is SO much stronger than ${plyObj.san}! You fixed your mistake like a true chess champion.`, { icon: '⭐', tag: 'Fixed!', bg: 'bg-emerald-100 text-emerald-800' }, true);
+      markQuickMoveComplete(plyObj.index);
     } else {
       playSfx('oops');
       renderBoard({ customGame: new ChessGame(plyObj.fenBefore), lastMove: null });
@@ -2776,6 +2927,12 @@
   // 17. TABS, PROGRESSIVE BOT LADDER UI & EVENT LISTENERS
   // =========================================================================
   function switchTab(tab, triggerLoad = true) {
+    if (state.mandatoryReviewPending && tab === 'play') {
+      const left = Math.max(1, state.quickReviewIndices.length - state.quickReviewCompleted.size);
+      showToast(`Finish your quick ${left}-move checkup with Coach Hoot first!`);
+      if (state.mode !== 'review') runGameReview();
+      return;
+    }
     if (tab !== 'play') cancelPendingBot();
     state.mode = tab;
     state.selectedSq = null;
@@ -2948,6 +3105,23 @@
         drawArrows([{ from: d.bestMove.from, to: d.bestMove.to, color: 'green' }]);
       }
       setCoachMessage(d.motif ? d.motif.explain : `The best move here was ${d.bestSAN}!`, { icon: '✅', tag: 'Best Move', bg: 'bg-emerald-100 text-emerald-800' }, true);
+      markQuickMoveComplete(d.index);
+    });
+
+    $('btn-quick-next').addEventListener('click', () => {
+      const total = state.quickReviewIndices.length;
+      if (state.quickReviewCompleted.size >= total) {
+        startNewGame(true, true);
+        return;
+      }
+      const nextUnchecked = state.quickReviewIndices.find(idx => !state.quickReviewCompleted.has(idx) && idx !== state.reviewIndex);
+      if (nextUnchecked !== undefined) {
+        goToReviewPly(nextUnchecked);
+      } else if (state.retryActive) {
+        showToast('Try a better move on the board, or tap Show Best Move!');
+      } else if (state.reviewIndex >= 0) {
+        markQuickMoveComplete(state.reviewIndex);
+      }
     });
 
     $('btn-ask-why').addEventListener('click', askVertexAICoach);
