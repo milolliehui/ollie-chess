@@ -567,10 +567,10 @@
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 mb-4">
         <h4 class="text-xs font-extrabold text-emerald-900 mb-1">Calibrate Ollie's Starting Chess.com Rating</h4>
         <p class="text-[11px] text-emerald-800 mb-2">
-          Enter Ollie's Chess.com Rapid rating (300–1400). Games automatically scale in gentle +25 Elo steps on wins, +5 on draws, and -15 on losses.
+          Enter Ollie's Chess.com Rapid rating (300–2000). Powered by Stockfish + Vertex AI; games scale +25 Elo on wins, +5 on draws, and -15 on losses.
         </p>
         <div class="flex items-center gap-2">
-          <input id="input-start-elo" type="number" min="300" max="1400" step="25" value="350"
+          <input id="input-start-elo" type="number" min="300" max="2000" step="25" value="685"
             class="w-28 px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-extrabold text-slate-900" />
           <button id="btn-calibrate-elo" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Calibrate Ladder</button>
           <label class="ml-auto flex items-center gap-1.5 text-[11px] font-bold text-emerald-900 cursor-pointer">
@@ -694,7 +694,7 @@
   function safeGetProgression() {
     const raw = safeGetRaw(STORAGE_KEYS.PROGRESSION, {});
     const obj = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
-    const rating = Number.isFinite(Number(obj.miloRating)) ? Math.max(300, Math.min(1450, Number(obj.miloRating))) : DEFAULT_START_ELO;
+    const rating = Number.isFinite(Number(obj.miloRating)) ? Math.max(300, Math.min(2000, Number(obj.miloRating))) : DEFAULT_START_ELO;
     return {
       miloRating: rating,
       startElo: Number.isFinite(Number(obj.startElo)) ? Number(obj.startElo) : DEFAULT_START_ELO,
@@ -1461,6 +1461,149 @@
   }
 
   // =========================================================================
+  // 4B. STOCKFISH IN-BROWSER WEB WORKER (SINGLE-THREADED, IPAD & GH-PAGES SAFE)
+  // =========================================================================
+  const STOCKFISH_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+
+  const sfEngine = {
+    worker: null,
+    ready: false,
+    busy: false,
+    queue: Promise.resolve(),
+
+    init() {
+      if (this.worker || typeof Worker === 'undefined' || typeof Blob === 'undefined') return;
+      try {
+        const blob = new Blob(
+          [`importScripts('${STOCKFISH_CDN_URL}');`],
+          { type: 'application/javascript' }
+        );
+        const w = new Worker(URL.createObjectURL(blob));
+        this.worker = w;
+
+        const initTimer = setTimeout(() => {
+          if (!this.ready) {
+            try { w.terminate(); } catch (e) {}
+            this.worker = null;
+          }
+        }, 7000);
+
+        w.onmessage = (e) => {
+          const line = String(e.data || '');
+          if (line === 'uciok') {
+            w.postMessage('isready');
+          } else if (line === 'readyok' && !this.ready) {
+            clearTimeout(initTimer);
+            this.ready = true;
+            if (typeof updateCloudBadge === 'function') updateCloudBadge();
+          }
+        };
+        w.onerror = () => {
+          clearTimeout(initTimer);
+          this.ready = false;
+          try { w.terminate(); } catch (e) {}
+          this.worker = null;
+        };
+        w.postMessage('uci');
+      } catch (e) {
+        this.ready = false;
+        this.worker = null;
+      }
+    },
+
+    // Map Ollie's target Elo (300..2000) to Stockfish Skill Level (0..20) & depth
+    skillForElo(elo) {
+      const clamped = Math.max(300, Math.min(2000, Number(elo) || 685));
+      const skill = Math.round(((clamped - 300) / 1700) * 20);
+      const depth = clamped < 700 ? 6 : (clamped < 1100 ? 8 : (clamped < 1500 ? 10 : 12));
+      return { skill: Math.max(0, Math.min(20, skill)), depth };
+    },
+
+    // Serialized MultiPV query returning top verified candidate moves + White-POV centipawns
+    analyze(fen, opts = {}) {
+      if (!this.ready || !this.worker) return Promise.resolve(null);
+      const depth = opts.depth || 9;
+      const multiPV = opts.multiPV || 3;
+      const skill = opts.skill !== undefined ? opts.skill : 20;
+      const timeoutMs = opts.timeoutMs || 3500;
+
+      const job = () => new Promise((resolve) => {
+        const w = this.worker;
+        if (!w || !this.ready) return resolve(null);
+
+        const turn = (fen.split(' ')[1] || 'w');
+        const pvMap = {};
+        let bestUci = null;
+        let done = false;
+
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          w.onmessage = null;
+          const ranked = Object.keys(pvMap)
+            .map(k => pvMap[k])
+            .sort((a, b) => a.pvNum - b.pvNum);
+          if (!ranked.length && bestUci) {
+            ranked.push({ pvNum: 1, uci: bestUci, score: 0 });
+          }
+          resolve({ bestUci: bestUci || (ranked[0] && ranked[0].uci) || null, ranked });
+        };
+
+        const timer = setTimeout(() => {
+          try { w.postMessage('stop'); } catch (e) {}
+          finish();
+        }, timeoutMs);
+
+        w.onmessage = (e) => {
+          const line = String(e.data || '');
+          if (line.startsWith('info ') && line.includes(' pv ')) {
+            const pvNumM = line.match(/multipv\s+(\d+)/);
+            const pvNum = pvNumM ? parseInt(pvNumM[1], 10) : 1;
+            const pvMoveM = line.match(/\spv\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
+            if (!pvMoveM) return;
+            const uci = pvMoveM[1];
+            let cp = 0;
+            const mateM = line.match(/score\s+mate\s+(-?\d+)/);
+            const cpM = line.match(/score\s+cp\s+(-?\d+)/);
+            if (mateM) {
+              const mVal = parseInt(mateM[1], 10);
+              cp = mVal > 0 ? (19000 - mVal * 10) : (-19000 - mVal * 10);
+            } else if (cpM) {
+              cp = parseInt(cpM[1], 10);
+            }
+            // Stockfish reports score from side-to-move POV; convert to White POV
+            const whiteCp = turn === 'w' ? cp : -cp;
+            pvMap[pvNum] = { pvNum, uci, score: whiteCp };
+          } else if (line.startsWith('bestmove ')) {
+            const bm = line.split(/\s+/)[1];
+            if (bm && bm !== '(none)') bestUci = bm;
+            finish();
+          }
+        };
+
+        w.postMessage('stop');
+        w.postMessage(`setoption name Skill Level value ${skill}`);
+        w.postMessage(`setoption name MultiPV value ${multiPV}`);
+        w.postMessage(`position fen ${fen}`);
+        w.postMessage(`go depth ${depth}`);
+      });
+
+      this.queue = this.queue.then(job, job);
+      return this.queue;
+    }
+  };
+
+  function uciToLegalMove(gameObj, uci) {
+    if (!uci || uci.length < 4) return null;
+    const from = uci.slice(0, 2);
+    const to = uci.slice(2, 4);
+    const promo = uci[4] || null;
+    const legal = gameObj.legalMoves();
+    return legal.find(m => m.from === from && m.to === to && (!m.promo || !promo || m.promo === promo)) || null;
+  }
+
+  // =========================================================================
   // 5. ADAPTIVE PROGRESSIVE BOT LADDER (350 - 1450 ELO, SMOOTH INTERPOLATION)
   // =========================================================================
   const BOTS = [
@@ -1939,8 +2082,15 @@
 
   function updateCloudBadge() {
     const url = getWebAppUrl();
+    const hasCloud = Boolean(url && url.startsWith('https://'));
     const el = $('hdr-cloud-badge');
-    if (url && url.startsWith('https://')) {
+    if (sfEngine.ready && hasCloud) {
+      el.textContent = '⚡ Stockfish + Vertex AI';
+      el.className = 'hidden sm:inline text-indigo-600 font-bold';
+    } else if (sfEngine.ready) {
+      el.textContent = '⚡ Stockfish Engine';
+      el.className = 'hidden sm:inline text-emerald-700 font-bold';
+    } else if (hasCloud) {
       el.textContent = '✨ Vertex AI Ready';
       el.className = 'hidden sm:inline text-indigo-600 font-bold';
     } else {
@@ -2386,7 +2536,45 @@
       state.botTimerId = null;
       if (myGen !== state.gameGen || state.mode !== 'play' || state.dailyLimitReached) return;
 
-      const candidates = getEngineCandidatesForHybrid(state.game, state.activeTargetElo);
+      let candidates = [];
+      const bookMoves = getOpeningBookMoves(state.game);
+      if (bookMoves.length > 0) {
+        const legal = state.game.legalMoves();
+        candidates = bookMoves.map(m => ({
+          move: m,
+          uci: m.from + m.to + (m.promo || ''),
+          san: state.game.moveToSAN(m, legal),
+          score: 0,
+          note: 'book opening'
+        }));
+      } else if (sfEngine.ready) {
+        const { skill, depth } = sfEngine.skillForElo(state.activeTargetElo);
+        const sfRes = await sfEngine.analyze(state.game.fen(), { depth, multiPV: 3, skill, timeoutMs: 3200 });
+        if (myGen !== state.gameGen || state.mode !== 'play' || state.dailyLimitReached) return;
+        if (sfRes && sfRes.ranked.length) {
+          const legal = state.game.legalMoves();
+          candidates = sfRes.ranked
+            .map(r => {
+              const mv = uciToLegalMove(state.game, r.uci);
+              if (!mv) return null;
+              const notes = [];
+              if (mv.captured) notes.push('captures ' + PIECE_NAMES[mv.captured[1]]);
+              if (mv.castle) notes.push('castles king safely');
+              return {
+                move: mv,
+                uci: r.uci,
+                san: state.game.moveToSAN(mv, legal),
+                score: r.score,
+                note: notes.join(', ')
+              };
+            })
+            .filter(Boolean);
+        }
+      }
+
+      if (!candidates.length) {
+        candidates = getEngineCandidatesForHybrid(state.game, state.activeTargetElo);
+      }
       if (!candidates.length) {
         state.botThinking = false;
         updateTurnPill(state.game);
@@ -2423,7 +2611,7 @@
       }
 
       if (myGen !== state.gameGen || state.mode !== 'play') return;
-      const fallbackMove = pickBotMove(state.game, state.activeTargetElo) || candidates[0].move;
+      const fallbackMove = sfEngine.ready ? candidates[0].move : (pickBotMove(state.game, state.activeTargetElo) || candidates[0].move);
       commitBotMove(fallbackMove, '', myGen);
     }, 260);
   }
@@ -2448,7 +2636,7 @@
     else if (draw) delta = 5;
     else delta = -15;
 
-    state.progression.miloRating = Math.max(300, Math.min(1450, state.progression.miloRating + delta));
+    state.progression.miloRating = Math.max(300, Math.min(2000, state.progression.miloRating + delta));
     safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
     if (getWebAppUrl()) {
       callAppsScriptJSONP('save_profile', { latestElo: Math.round(state.progression.miloRating) }).catch(() => {});
@@ -2510,7 +2698,7 @@
 
     setCoachMessage('Analysing every move of your game... just a moment!', null, false);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const hist = state.game.history;
       const results = [];
       let miloAccSum = 0;
@@ -2521,13 +2709,27 @@
       const gameThemes = {};
       const existingFens = new Set(state.blunderBank.map(b => b && b.fen));
 
+      const evalPos = async (fen) => {
+        if (sfEngine.ready) {
+          const sf = await sfEngine.analyze(fen, { depth: 8, multiPV: 1, skill: 20, timeoutMs: 1200 });
+          if (sf && sf.ranked.length) {
+            const gTmpPos = new ChessGame(fen);
+            return {
+              bestMove: uciToLegalMove(gTmpPos, sf.bestUci || sf.ranked[0].uci),
+              score: sf.ranked[0].score
+            };
+          }
+        }
+        return analyzePosition(fen, 2);
+      };
+
       for (let i = 0; i < hist.length; i++) {
         const mv = hist[i];
         const side = mv.piece[0];
         const isMilo = side === state.playerColor;
 
-        const beforeAnalysis = analyzePosition(mv.fenBefore, 2);
-        const afterAnalysis = analyzePosition(mv.fenAfter, 2);
+        const beforeAnalysis = await evalPos(mv.fenBefore);
+        const afterAnalysis = await evalPos(mv.fenAfter);
 
         const evalBefore = beforeAnalysis.score;
         const evalAfter = afterAnalysis.score;
@@ -3488,7 +3690,7 @@
     });
 
     $('btn-calibrate-elo').addEventListener('click', () => {
-      const val = Math.max(300, Math.min(1400, parseInt($('input-start-elo').value, 10) || DEFAULT_START_ELO));
+      const val = Math.max(300, Math.min(2000, parseInt($('input-start-elo').value, 10) || DEFAULT_START_ELO));
       state.progression.miloRating = val;
       state.progression.startElo = val;
       safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
@@ -3585,6 +3787,7 @@
     renderBoard();
     updateEvalBar(0);
     startDailyTimerLoop();
+    sfEngine.init();
     syncLatestRatingFromCloud();
   }
 
@@ -3593,7 +3796,7 @@
     try {
       const resp = await callAppsScriptJSONP('get_profile', { app: 'ollie_chess' }, 5000);
       if (resp && resp.ok && Number.isFinite(Number(resp.latestElo))) {
-        const cloudElo = Math.max(300, Math.min(1450, Math.round(Number(resp.latestElo))));
+        const cloudElo = Math.max(300, Math.min(2000, Math.round(Number(resp.latestElo))));
         if (state.game.history.length === 0 && cloudElo !== Math.round(state.progression.miloRating)) {
           state.progression.miloRating = cloudElo;
           safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
