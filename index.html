@@ -505,9 +505,30 @@
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800 mb-4">
         Daily Limit Reached • Resets Tomorrow
       </div>
-      <button id="btn-limit-parent" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-        🔒 Parent Controls (Add Time / Settings)
-      </button>
+      <div class="flex flex-col gap-2">
+        <button id="btn-limit-extend15" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm">
+          🔒 Parent: Extend +15 Minutes
+        </button>
+        <button id="btn-limit-parent" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          🔒 Open Parent Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARENT PIN GATE MODAL (PASSWORD: 2112) -->
+  <div id="pin-modal" class="hidden offline-modal-backdrop fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-5 max-w-xs w-full text-center pop-in">
+      <div class="text-3xl mb-1">🔒</div>
+      <h3 class="text-base font-extrabold text-slate-900 mb-1">Parent Password</h3>
+      <p id="pin-subtitle" class="text-xs text-slate-500 mb-3">Enter 4-digit parent PIN to continue</p>
+      <input id="input-parent-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+        class="w-36 text-center tracking-[0.5em] text-lg font-extrabold px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none mb-2" />
+      <div id="pin-error" class="hidden text-xs font-bold text-rose-600 mb-2">Incorrect password. Try again.</div>
+      <div class="flex items-center gap-2 mt-2">
+        <button id="btn-pin-cancel" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="btn-pin-submit" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Unlock</button>
+      </div>
     </div>
   </div>
 
@@ -570,7 +591,8 @@
           <input id="input-daily-limit" type="number" min="5" max="120" step="5" value="15"
             class="w-20 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-extrabold text-slate-900" />
           <button id="btn-save-limit" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Save</button>
-          <button id="btn-bonus-5m" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">+5 Min Today</button>
+          <button id="btn-bonus-15m" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+15 Min</button>
+          <button id="btn-bonus-5m" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">+5 Min</button>
           <button id="btn-reset-today-timer" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">Reset Today</button>
         </div>
       </div>
@@ -624,7 +646,8 @@
   // 0. CONFIGURATION & SCHEMA-SAFE STORAGE (HARDENED AGAINST CORRUPTION)
   // =========================================================================
   const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbw-fudZoxE7h3zWpsG2TMJkvdD4uEPyr7pyELgTN0LVuEPZRr7mlzXIupqCnpHkPbDCPw/exec';
-  const DEFAULT_START_ELO = 350; // Calibrate anytime in 🔒 Parent once Ollie's Chess.com score is known
+  const DEFAULT_START_ELO = 685; // Synced with Ollie's latest tracked game (660 Elo Win -> 685); auto-syncs from cloud on launch
+  const PARENT_PIN = '2112';
 
   const STORAGE_KEYS = {
     URL: 'ollie_chess_webapp_url',
@@ -1449,15 +1472,70 @@
     { id: 'ignis',   tier: 6, name: 'Ignis',     minElo: 1350, maxElo: 1500, baseElo: 1400, emoji: '🐉', bg: 'bg-rose-100',    desc: 'Sharp tactical boss'  }
   ];
 
-  // Continuous Elo -> engine parameters so every +25 Elo step genuinely feels smoother and harder
+  // Opening Book (FEN board-only prefix -> strong, natural chess replies)
+  const OPENING_BOOK = {
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w': ['e2e4', 'd2d4', 'g1f3'],
+    'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b': ['e7e5', 'c7c5', 'e7e6'],
+    'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b': ['d7d5', 'g8f6'],
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b': ['b8c6', 'g8f6'],
+    'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b': ['f8c5', 'g8f6'],
+    'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b': ['a7a6', 'g8f6'],
+    'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b': ['e7e6', 'c7c6'],
+    'rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b': ['g8f6', 'c7c5'],
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b': ['g8f6', 'b8c6'],
+    'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b': ['g8f6', 'f8c5']
+  };
+
+  function getOpeningBookMoves(gameObj) {
+    const key = gameObj.fen().split(' ').slice(0, 2).join(' ');
+    const ucis = OPENING_BOOK[key];
+    if (!ucis) return [];
+    const legal = gameObj.legalMoves();
+    return ucis
+      .map(u => legal.find(m => (m.from + m.to) === u))
+      .filter(Boolean);
+  }
+
+  // Sharper, genuinely challenging Elo curve (depth 2 even at lower tiers, depth 3 from 800+)
   function engineParamsForElo(targetElo) {
     const elo = Math.max(300, Math.min(1450, targetElo));
     const t = (elo - 300) / (1450 - 300); // 0.0 -> 1.0
-    const depth = elo < 625 ? 1 : (elo < 1125 ? 2 : 3);
-    const blunderRate = Math.max(0, 0.58 * Math.pow(1 - t, 1.55));
-    const noise = Math.round(Math.max(0, 280 * Math.pow(1 - t, 1.8)));
-    const poolSize = elo < 500 ? 8 : (elo < 800 ? 6 : (elo < 1100 ? 4 : 3));
+    const depth = elo < 450 ? 2 : (elo < 850 ? 2 : 3);
+    const blunderRate = Math.max(0, 0.24 * Math.pow(1 - t, 1.8));
+    const noise = Math.round(Math.max(0, 120 * Math.pow(1 - t, 1.9)));
+    const poolSize = elo < 550 ? 4 : (elo < 900 ? 3 : 2);
     return { elo, depth, blunderRate, noise, poolSize };
+  }
+
+  function getEngineCandidatesForHybrid(gameObj, targetElo) {
+    const params = engineParamsForElo(targetElo);
+    const bookMoves = getOpeningBookMoves(gameObj);
+    const legal = gameObj.legalMoves();
+    if (bookMoves.length > 0) {
+      return bookMoves.map(m => ({
+        move: m,
+        uci: m.from + m.to + (m.promo || ''),
+        san: gameObj.moveToSAN(m, legal),
+        score: 0,
+        note: 'book opening'
+      }));
+    }
+    const res = analyzePosition(gameObj.fen(), params.depth);
+    if (!res.ranked.length) return [];
+    const topCount = targetElo >= 1000 ? 3 : 4;
+    return res.ranked.slice(0, topCount).map(r => {
+      const m = r.move;
+      const notes = [];
+      if (m.captured) notes.push('captures ' + PIECE_NAMES[m.captured[1]]);
+      if (m.castle) notes.push('castles king safely');
+      return {
+        move: m,
+        uci: m.from + m.to + (m.promo || ''),
+        san: gameObj.moveToSAN(m, legal),
+        score: r.score,
+        note: notes.join(', ')
+      };
+    });
   }
 
   function getBotForRating(rating) {
@@ -2274,35 +2352,80 @@
     triggerBotTurn();
   }
 
+  function commitBotMove(bm, botComment, myGen) {
+    if (myGen !== state.gameGen || state.mode !== 'play' || state.dailyLimitReached) return;
+    state.botThinking = false;
+    if (!bm) { updateTurnPill(state.game); return; }
+
+    const mv = state.game.move(bm.from, bm.to, bm.promo || 'q');
+    if (!mv) { updateTurnPill(state.game); return; }
+    state.lastMove = mv;
+    playSfx(state.game.inCheck() ? 'check' : (mv.captured ? 'capture' : 'move'));
+    renderPlayMoveList();
+    renderBoard();
+    $('btn-review-now').disabled = state.game.history.length < 2;
+    updateEvalBar(evaluateBoard(state.game));
+
+    if (botComment) {
+      setCoachMessage(`${state.selectedBot.emoji} ${state.selectedBot.name}: "${botComment}"`, { icon: '✨', tag: 'Vertex AI', bg: 'bg-indigo-100 text-indigo-800' }, false);
+    }
+
+    const status = state.game.gameStatus();
+    if (status.over) {
+      finishGame(status);
+    }
+  }
+
   function triggerBotTurn() {
     cancelPendingBot();
     const myGen = state.gameGen;
     state.botThinking = true;
     updateTurnPill(state.game);
 
-    state.botTimerId = setTimeout(() => {
+    state.botTimerId = setTimeout(async () => {
       state.botTimerId = null;
-      if (myGen !== state.gameGen || state.mode !== 'play') return;
+      if (myGen !== state.gameGen || state.mode !== 'play' || state.dailyLimitReached) return;
 
-      const bm = pickBotMove(state.game, state.activeTargetElo);
-      state.botThinking = false;
-      if (!bm || myGen !== state.gameGen) return;
-
-      const mv = state.game.move(bm.from, bm.to, bm.promo || 'q');
-      if (!mv) return;
-      state.lastMove = mv;
-      playSfx(state.game.inCheck() ? 'check' : (mv.captured ? 'capture' : 'move'));
-      renderPlayMoveList();
-      renderBoard();
-      $('btn-review-now').disabled = state.game.history.length < 2;
-
-      updateEvalBar(evaluateBoard(state.game));
-
-      const status = state.game.gameStatus();
-      if (status.over) {
-        finishGame(status);
+      const candidates = getEngineCandidatesForHybrid(state.game, state.activeTargetElo);
+      if (!candidates.length) {
+        state.botThinking = false;
+        updateTurnPill(state.game);
+        return;
       }
-    }, 320);
+
+      const url = getWebAppUrl();
+      if (url && candidates.length >= 1) {
+        try {
+          const topThemes = Object.entries(state.parentStats.themeCounts || {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 2)
+            .map(([k]) => k)
+            .join(', ') || 'General';
+
+          const resp = await callAppsScriptJSONP('bot_move', {
+            fen: state.game.fen(),
+            botName: state.selectedBot.name,
+            targetElo: Math.round(state.activeTargetElo),
+            lastMove: state.lastMove ? state.lastMove.san : 'Start',
+            weakThemes: topThemes,
+            candidates: candidates.map(c => ({ uci: c.uci, san: c.san, score: c.score, note: c.note }))
+          }, 5000);
+
+          if (myGen !== state.gameGen || state.mode !== 'play') return;
+          if (resp && resp.ok && resp.uci) {
+            const matched = candidates.find(c => c.uci === resp.uci) || candidates[0];
+            commitBotMove(matched.move, resp.comment || '', myGen);
+            return;
+          }
+        } catch (e) {
+          // Seamless fallback to strong local engine if offline or proxy not yet updated
+        }
+      }
+
+      if (myGen !== state.gameGen || state.mode !== 'play') return;
+      const fallbackMove = pickBotMove(state.game, state.activeTargetElo) || candidates[0].move;
+      commitBotMove(fallbackMove, '', myGen);
+    }, 260);
   }
 
   function renderPlayMoveList() {
@@ -2327,6 +2450,9 @@
 
     state.progression.miloRating = Math.max(300, Math.min(1450, state.progression.miloRating + delta));
     safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
+    if (getWebAppUrl()) {
+      callAppsScriptJSONP('save_profile', { latestElo: Math.round(state.progression.miloRating) }).catch(() => {});
+    }
     const nextQ = getQuestInfo(state.progression.miloRating);
 
     renderBotGrid();
@@ -2997,7 +3123,8 @@
       outcome,
       accuracy,
       mistakes,
-      themes: Object.keys(gameThemes).join(', ') || 'None'
+      themes: Object.keys(gameThemes).join(', ') || 'None',
+      nextElo: Math.round(state.progression.miloRating)
     };
     s.recentGames = [record, ...(s.recentGames || [])].slice(0, 20);
     safeSet(STORAGE_KEYS.STATS, s);
@@ -3262,19 +3389,67 @@
     });
     $('btn-puz-next').addEventListener('click', () => loadPuzzle(state.activePuzzleIndex + 1));
 
+    let pendingPinAction = null;
+    function requestParentPin(subtitle, onSuccess) {
+      pendingPinAction = onSuccess;
+      $('pin-subtitle').textContent = subtitle || 'Enter 4-digit parent PIN to continue';
+      $('input-parent-pin').value = '';
+      $('pin-error').classList.add('hidden');
+      $('pin-modal').classList.remove('hidden');
+      setTimeout(() => { try { $('input-parent-pin').focus(); } catch (e) {} }, 60);
+    }
+
+    function submitParentPin() {
+      const entered = $('input-parent-pin').value.trim();
+      if (entered === PARENT_PIN) {
+        $('pin-modal').classList.add('hidden');
+        const cb = pendingPinAction;
+        pendingPinAction = null;
+        if (cb) cb();
+      } else {
+        $('pin-error').classList.remove('hidden');
+        $('input-parent-pin').value = '';
+        playSfx('oops');
+      }
+    }
+
+    $('btn-pin-cancel').addEventListener('click', () => {
+      $('pin-modal').classList.add('hidden');
+      pendingPinAction = null;
+      updateDailyTimerUI();
+    });
+    $('btn-pin-submit').addEventListener('click', submitParentPin);
+    $('input-parent-pin').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitParentPin();
+    });
+
     $('btn-parent-open').addEventListener('click', () => {
-      renderParentModal();
-      $('parent-modal').classList.remove('hidden');
+      requestParentPin('Enter parent password to open Parent Controls', () => {
+        renderParentModal();
+        $('parent-modal').classList.remove('hidden');
+      });
     });
     $('btn-parent-close').addEventListener('click', () => {
       $('parent-modal').classList.add('hidden');
       updateDailyTimerUI();
     });
 
+    $('btn-limit-extend15').addEventListener('click', () => {
+      requestParentPin('Enter parent password to add +15 minutes', () => {
+        state.dailyTimer.bonusSeconds = (state.dailyTimer.bonusSeconds || 0) + 900;
+        safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+        updateDailyTimerUI();
+        playSfx('success');
+        showToast('⏱️ +15 minutes added! Enjoy your chess time, Ollie!');
+      });
+    });
+
     $('btn-limit-parent').addEventListener('click', () => {
-      $('daily-limit-modal').classList.add('hidden');
-      renderParentModal();
-      $('parent-modal').classList.remove('hidden');
+      requestParentPin('Enter parent password to open Parent Settings', () => {
+        $('daily-limit-modal').classList.add('hidden');
+        renderParentModal();
+        $('parent-modal').classList.remove('hidden');
+      });
     });
 
     $('btn-save-limit').addEventListener('click', () => {
@@ -3284,6 +3459,14 @@
       updateDailyTimerUI();
       renderParentModal();
       showToast(`Daily limit set to ${mins} minutes/day`);
+    });
+
+    $('btn-bonus-15m').addEventListener('click', () => {
+      state.dailyTimer.bonusSeconds = (state.dailyTimer.bonusSeconds || 0) + 900;
+      safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+      updateDailyTimerUI();
+      renderParentModal();
+      showToast('+15 bonus minutes added for today!');
     });
 
     $('btn-bonus-5m').addEventListener('click', () => {
@@ -3309,6 +3492,9 @@
       state.progression.miloRating = val;
       state.progression.startElo = val;
       safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
+      if (getWebAppUrl()) {
+        callAppsScriptJSONP('save_profile', { latestElo: val }).catch(() => {});
+      }
       const q = getQuestInfo(val);
       state.selectedBot = q.bot;
       state.activeTargetElo = val;
@@ -3399,6 +3585,26 @@
     renderBoard();
     updateEvalBar(0);
     startDailyTimerLoop();
+    syncLatestRatingFromCloud();
+  }
+
+  async function syncLatestRatingFromCloud() {
+    if (!getWebAppUrl()) return;
+    try {
+      const resp = await callAppsScriptJSONP('get_profile', { app: 'ollie_chess' }, 5000);
+      if (resp && resp.ok && Number.isFinite(Number(resp.latestElo))) {
+        const cloudElo = Math.max(300, Math.min(1450, Math.round(Number(resp.latestElo))));
+        if (state.game.history.length === 0 && cloudElo !== Math.round(state.progression.miloRating)) {
+          state.progression.miloRating = cloudElo;
+          safeSet(STORAGE_KEYS.PROGRESSION, state.progression);
+          const q = getQuestInfo(cloudElo);
+          state.selectedBot = q.bot;
+          state.activeTargetElo = cloudElo;
+          renderBotGrid();
+          updateQuestHeaderAndBanner();
+        }
+      }
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {
