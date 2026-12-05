@@ -248,7 +248,9 @@
           <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
             <span id="hdr-gems" class="text-amber-600">💎 0</span>
             <span>•</span>
-            <span id="hdr-quest-level" class="text-emerald-700 font-bold">Quest Lv 1</span>
+            <span id="hdr-timer" class="text-emerald-700 font-bold">⏱️ 15:00</span>
+            <span>•</span>
+            <span id="hdr-quest-level" class="text-slate-600 font-bold">Quest Lv 1</span>
             <span class="hidden sm:inline">•</span>
             <span id="hdr-cloud-badge" class="hidden sm:inline text-slate-500">Offline Coach</span>
           </div>
@@ -405,22 +407,12 @@
             </button>
           </div>
 
-          <!-- Compact Move History during play -->
-          <div class="border-t border-slate-100 pt-2.5">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Moves</span>
-              <span id="move-count-label" class="text-xs font-semibold text-slate-400">0 moves</span>
-            </div>
-            <div id="play-move-list" class="h-24 overflow-y-auto thin-scroll bg-slate-50 rounded-xl p-2 text-xs font-medium text-slate-700 flex flex-wrap content-start gap-1.5">
-              <span class="text-slate-400 italic">Make your first move on the board...</span>
-            </div>
-          </div>
         </section>
 
-        <!-- VIEW 2: REVIEW PANEL -->
+        <!-- VIEW 2: REVIEW PANEL (CLEAN 3-MOVE CHECKUP ONLY) -->
         <section id="panel-review" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">Game Review</h2>
+            <h2 class="text-sm font-extrabold text-slate-900">3-Move Checkup</h2>
             <button id="btn-back-to-play" class="text-xs font-bold text-emerald-700 hover:underline">+ New Game</button>
           </div>
 
@@ -429,50 +421,19 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div id="quick-review-title" class="text-xs font-extrabold text-indigo-900">🦉 Quick Checkup (1 of 3 Moves)</div>
-                <div id="quick-review-sub" class="text-[11px] text-indigo-800">Check these key moves to unlock your next game!</div>
+                <div id="quick-review-sub" class="text-[11px] text-indigo-800">Fix these moves with Coach Hoot to unlock your next game!</div>
               </div>
               <div id="quick-review-dots" class="flex items-center gap-1 text-base"></div>
             </div>
-            <button id="btn-quick-next" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">
+            <button id="btn-quick-next" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">
               Next Key Move ▶
             </button>
           </div>
 
-          <!-- Accuracy & Badge Summary -->
-          <div class="grid grid-cols-3 gap-2">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
-              <div class="text-[11px] font-bold text-emerald-700 uppercase">Accuracy</div>
-              <div id="rev-accuracy" class="text-xl font-extrabold text-emerald-900">--%</div>
-            </div>
-            <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-center">
-              <div class="text-[11px] font-bold text-sky-700 uppercase">Great Moves</div>
-              <div id="rev-great-count" class="text-xl font-extrabold text-sky-900">0</div>
-            </div>
-            <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
-              <div class="text-[11px] font-bold text-rose-700 uppercase">To Fix</div>
-              <div id="rev-mistake-count" class="text-xl font-extrabold text-rose-900">0</div>
-            </div>
+          <!-- Clean List of ONLY the <=3 Moves to Fix -->
+          <div id="quick-move-list" class="flex flex-col gap-2">
+            <div class="text-xs text-slate-400 italic text-center py-4">Finish a game to see your 3 key moves with Coach Hoot!</div>
           </div>
-
-          <!-- Mini Evaluation Sparkline -->
-          <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
-            <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 mb-1">
-              <span>Game Advantage Graph</span>
-              <span id="rev-saved-puzzles-note" class="text-indigo-600"></span>
-            </div>
-            <svg id="rev-sparkline" class="w-full h-14" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
-          </div>
-
-          <!-- Step Navigation -->
-          <div class="grid grid-cols-4 gap-1.5">
-            <button id="rev-first" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs text-slate-700">⏮ Start</button>
-            <button id="rev-prev" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs text-slate-700">◀ Prev</button>
-            <button id="rev-next" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-xs text-white">Next ▶</button>
-            <button id="rev-next-mistake" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 font-bold text-xs text-amber-900">🎯 Next Fix</button>
-          </div>
-
-          <!-- Annotated Move List -->
-          <div id="rev-move-list" class="h-44 overflow-y-auto thin-scroll bg-slate-50 rounded-xl p-2 text-xs flex flex-col gap-1"></div>
         </section>
 
         <!-- VIEW 3: PUZZLES & BLUNDER BANK PANEL -->
@@ -533,6 +494,23 @@
     </div>
   </div>
 
+  <!-- DAILY 15-MINUTE LIMIT MODAL -->
+  <div id="daily-limit-modal" class="hidden offline-modal-backdrop fixed inset-0 z-40 bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center pop-in">
+      <div class="text-5xl mb-2">🦉🌙</div>
+      <h3 class="text-xl font-extrabold text-slate-900 mb-1">Great Practice Today, Ollie!</h3>
+      <p id="limit-modal-msg" class="text-sm text-slate-600 mb-4 leading-relaxed">
+        You've finished your 15 minutes of chess for today! Give your brain a rest and come back tomorrow for your next chess adventure.
+      </p>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800 mb-4">
+        Daily Limit Reached • Resets Tomorrow
+      </div>
+      <button id="btn-limit-parent" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+        🔒 Parent Controls (Add Time / Settings)
+      </button>
+    </div>
+  </div>
+
   <!-- PARENT DASHBOARD & VERTEX AI SETUP MODAL -->
   <div id="parent-modal" class="hidden offline-modal-backdrop fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 pop-in">
@@ -578,6 +556,22 @@
             <input id="chk-unlock-all" type="checkbox" class="rounded" />
             <span>Unlock all bots</span>
           </label>
+        </div>
+      </div>
+
+      <!-- Daily Screen-Time Limit Control -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-4">
+        <div class="flex items-center justify-between mb-1">
+          <h4 class="text-xs font-extrabold text-amber-900">Daily Play Limit (Default: 15 Min/Day)</h4>
+          <span id="par-time-used" class="text-[11px] font-bold text-amber-800">0m 0s used today</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+          <label class="text-[11px] font-bold text-amber-900">Minutes/day:</label>
+          <input id="input-daily-limit" type="number" min="5" max="120" step="5" value="15"
+            class="w-20 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-extrabold text-slate-900" />
+          <button id="btn-save-limit" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Save</button>
+          <button id="btn-bonus-5m" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">+5 Min Today</button>
+          <button id="btn-reset-today-timer" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">Reset Today</button>
         </div>
       </div>
 
@@ -639,9 +633,11 @@
     SOLVED_STARTERS: 'ollie_chess_solved_starters_v1',
     PROGRESSION: 'ollie_chess_progression_v1',
     GEMS: 'ollie_chess_gems_v1',
+    DAILY_TIMER: 'ollie_chess_daily_timer_v1',
     THEME: 'ollie_chess_theme_v1',
     VOICE: 'ollie_chess_voice_v1'
   };
+  const DEFAULT_DAILY_LIMIT_MIN = 15;
 
   function safeGetRaw(key, fallback) {
     try {
@@ -682,6 +678,29 @@
       winsAtTier: Number.isFinite(Number(obj.winsAtTier)) ? Number(obj.winsAtTier) : 0,
       unlockAll: Boolean(obj.unlockAll)
     };
+  }
+  function getLocalDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function safeGetDailyTimer() {
+    const today = getLocalDateKey();
+    const raw = safeGetRaw(STORAGE_KEYS.DAILY_TIMER, {});
+    const obj = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    const limitMinutes = Number.isFinite(Number(obj.limitMinutes))
+      ? Math.max(5, Math.min(120, Number(obj.limitMinutes)))
+      : DEFAULT_DAILY_LIMIT_MIN;
+    const isSameDay = obj.date === today;
+    const usedSeconds = isSameDay && Number.isFinite(Number(obj.usedSeconds))
+      ? Math.max(0, Number(obj.usedSeconds))
+      : 0;
+    const bonusSeconds = isSameDay && Number.isFinite(Number(obj.bonusSeconds))
+      ? Math.max(0, Number(obj.bonusSeconds))
+      : 0;
+    return { date: today, usedSeconds, limitMinutes, bonusSeconds };
   }
   function safeSet(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
@@ -1723,8 +1742,12 @@
     puzzleGame: null,
     puzzleSolved: false,
 
-    // Gamification & Silent Parent Log
+    // Gamification, Daily 15-Min Limit & Silent Parent Log
     gems: safeGetNumber(STORAGE_KEYS.GEMS, 0),
+    dailyTimer: safeGetDailyTimer(),
+    dailyLimitReached: false,
+    warnedTwoMin: false,
+    timerIntervalId: null,
     parentStats: safeGetStats()
   };
 
@@ -1754,6 +1777,86 @@
     state.gems += n;
     safeSet(STORAGE_KEYS.GEMS, state.gems);
     $('hdr-gems').textContent = `💎 ${state.gems}`;
+  }
+
+  function getDailyAllowanceSeconds() {
+    return state.dailyTimer.limitMinutes * 60 + (state.dailyTimer.bonusSeconds || 0);
+  }
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateDailyTimerUI() {
+    const today = getLocalDateKey();
+    if (state.dailyTimer.date !== today) {
+      state.dailyTimer.date = today;
+      state.dailyTimer.usedSeconds = 0;
+      state.dailyTimer.bonusSeconds = 0;
+      state.warnedTwoMin = false;
+      safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+    }
+
+    const allowance = getDailyAllowanceSeconds();
+    const remaining = Math.max(0, allowance - state.dailyTimer.usedSeconds);
+    const pill = $('hdr-timer');
+    if (pill) {
+      pill.textContent = `⏱️ ${formatMMSS(remaining)}`;
+      if (remaining <= 0) pill.className = 'text-rose-600 font-extrabold';
+      else if (remaining <= 120) pill.className = 'text-amber-600 font-extrabold';
+      else pill.className = 'text-emerald-700 font-bold';
+    }
+
+    const reached = remaining <= 0;
+    state.dailyLimitReached = reached;
+    const modal = $('daily-limit-modal');
+    const parentOpen = !$('parent-modal').classList.contains('hidden');
+    if (reached) {
+      cancelPendingBot();
+      $('limit-modal-msg').textContent = `You've finished your ${Math.round(allowance / 60)} minutes of chess for today! Give your brain a rest and come back tomorrow for your next chess adventure.`;
+      if (!parentOpen) modal.classList.remove('hidden');
+    } else {
+      modal.classList.add('hidden');
+    }
+  }
+
+  function startDailyTimerLoop() {
+    if (state.timerIntervalId) clearInterval(state.timerIntervalId);
+    updateDailyTimerUI();
+    state.timerIntervalId = setInterval(() => {
+      if (document.hidden) return;
+      const parentOpen = !$('parent-modal').classList.contains('hidden');
+      if (parentOpen) return;
+      if (state.dailyLimitReached) return;
+
+      const today = getLocalDateKey();
+      if (state.dailyTimer.date !== today) {
+        state.dailyTimer.date = today;
+        state.dailyTimer.usedSeconds = 0;
+        state.dailyTimer.bonusSeconds = 0;
+        state.warnedTwoMin = false;
+      }
+
+      state.dailyTimer.usedSeconds += 1;
+      const remaining = Math.max(0, getDailyAllowanceSeconds() - state.dailyTimer.usedSeconds);
+
+      if (remaining === 120 && !state.warnedTwoMin) {
+        state.warnedTwoMin = true;
+        showToast("⏱️ 2 minutes left for today's chess time!");
+      }
+
+      if (state.dailyTimer.usedSeconds % 5 === 0 || remaining <= 0) {
+        safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+      }
+      updateDailyTimerUI();
+    }, 1000);
+
+    const flushTimer = () => safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushTimer(); });
+    window.addEventListener('pagehide', flushTimer);
   }
 
   function updateCloudBadge() {
@@ -2017,6 +2120,7 @@
   // =========================================================================
   function handleSquareTap(sq) {
     ensureAudio();
+    if (state.dailyLimitReached) { updateDailyTimerUI(); return; }
     if (!$('promo-modal').classList.contains('hidden')) return;
 
     if (state.mode === 'play') {
@@ -2092,6 +2196,7 @@
   // 13. PLAY MODE & ADAPTIVE PROGRESSION ENGINE
   // =========================================================================
   function startNewGame(useAdaptiveNext = false, forceBypass = false) {
+    if (state.dailyLimitReached) { updateDailyTimerUI(); return; }
     if (state.mandatoryReviewPending && !forceBypass) {
       const left = Math.max(1, state.quickReviewIndices.length - state.quickReviewCompleted.size);
       showToast(`Finish your quick ${left}-move checkup with Coach Hoot first!`);
@@ -2201,22 +2306,7 @@
   }
 
   function renderPlayMoveList() {
-    const el = $('play-move-list');
-    const hist = state.game.history;
-    $('move-count-label').textContent = `${Math.ceil(hist.length / 2)} moves`;
-    if (!hist.length) {
-      el.innerHTML = '<span class="text-slate-400 italic">Make your first move on the board...</span>';
-      return;
-    }
-    let html = '';
-    for (let i = 0; i < hist.length; i += 2) {
-      const num = (i / 2) + 1;
-      const wSan = hist[i].san;
-      const bSan = hist[i + 1] ? hist[i + 1].san : '';
-      html += `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold">${num}. ${wSan} ${bSan}</span>`;
-    }
-    el.innerHTML = html;
-    el.scrollTop = el.scrollHeight;
+    // Kept clean for Ollie — full move notation hidden from play screen
   }
 
   function finishGame(status) {
@@ -2404,15 +2494,7 @@
         logGameToParentStats(accuracy, mistakeCount, gameThemes);
       }
 
-      $('rev-accuracy').textContent = `${accuracy}%`;
-      $('rev-great-count').textContent = greatCount;
-      $('rev-mistake-count').textContent = mistakeCount;
-      $('rev-saved-puzzles-note').textContent = newBlunders.length
-        ? `+${newBlunders.length} added to My Mistakes`
-        : 'Clean game!';
-
-      renderReviewSparkline();
-      renderReviewMoveList();
+      // Detailed stats are silently logged to Parent Controls & Google Sheets
 
       state.quickReviewIndices = selectQuickReviewMoments(results);
       state.quickReviewStep = 0;
@@ -2527,9 +2609,51 @@
       btn.className = 'w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm';
       $('btn-back-to-play').textContent = `🔒 ${total - doneCount} Move${total - doneCount > 1 ? 's' : ''} Left`;
     }
+    renderQuickMoveList();
   }
 
-  function renderReviewSparkline() {
+  function renderQuickMoveList() {
+    const el = $('quick-move-list');
+    if (!el) return;
+    if (!state.quickReviewIndices.length) {
+      el.innerHTML = '<div class="text-xs text-slate-400 italic text-center py-4">Finish a game to see your 3 key moves with Coach Hoot!</div>';
+      return;
+    }
+    el.innerHTML = '';
+    state.quickReviewIndices.forEach((plyIdx, i) => {
+      const d = state.reviewData[plyIdx];
+      if (!d) return;
+      const isDone = state.quickReviewCompleted.has(plyIdx);
+      const isCur = plyIdx === state.reviewIndex;
+      const isFix = d.cls.key === 'mistake' || d.cls.key === 'blunder';
+      const btn = document.createElement('button');
+      btn.className = `w-full text-left px-3.5 py-3 rounded-xl border-2 transition flex items-center justify-between gap-2 ${
+        isCur
+          ? 'border-indigo-500 bg-indigo-50 shadow-sm'
+          : (isDone ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white hover:bg-slate-50')
+      }`;
+      btn.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold flex-shrink-0 ${
+            isDone ? 'bg-emerald-500 text-white' : (isCur ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600')
+          }">${isDone ? '✓' : (i + 1)}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">Move ${d.moveNum}: ${d.san} ${d.cls.icon}</div>
+            <div class="text-[11px] font-medium text-slate-500 truncate">${d.motif ? d.motif.theme : d.cls.tag}</div>
+          </div>
+        </div>
+        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full flex-shrink-0 ${
+          isDone ? 'bg-emerald-100 text-emerald-700' : (isFix ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')
+        }">${isDone ? 'Done' : (isFix ? 'Fix Me' : 'Check')}</span>
+      `;
+      btn.addEventListener('click', () => goToReviewPly(plyIdx));
+      el.appendChild(btn);
+    });
+  }
+
+  function _unusedLegacyRemoved() { return; }
+  // Sparkline & full move list removed for clean kid-friendly 3-move checkup
+  function renderReviewSparkline_UNUSED() {
     const svg = $('rev-sparkline');
     svg.innerHTML = '';
     const data = state.reviewData;
@@ -2593,9 +2717,7 @@
     state.selectedSq = null;
     state.legalTargets = [];
 
-    document.querySelectorAll('#rev-move-list .move-pill').forEach(el => {
-      el.classList.toggle('active-ply', parseInt(el.dataset.ply, 10) === state.reviewIndex);
-    });
+    // Active card highlighted in renderQuickMoveList()
 
     if (state.reviewIndex < 0) {
       state.retryActive = false;
@@ -2892,6 +3014,11 @@
     $('par-acc').textContent = s.gamesPlayed ? `${Math.round(s.totalAccuracySum / s.gamesPlayed)}%` : '--%';
     $('par-retries').textContent = s.retriesSolved || 0;
     $('input-start-elo').value = Math.round(state.progression.miloRating);
+    const usedMin = Math.floor(state.dailyTimer.usedSeconds / 60);
+    const usedSec = state.dailyTimer.usedSeconds % 60;
+    const totalMin = Math.round(getDailyAllowanceSeconds() / 60);
+    $('par-time-used').textContent = `${usedMin}m ${usedSec}s / ${totalMin}m today`;
+    $('input-daily-limit').value = state.dailyTimer.limitMinutes;
     $('chk-unlock-all').checked = Boolean(state.progression.unlockAll);
     $('input-webapp-url').value = getWebAppUrl();
 
@@ -3086,14 +3213,7 @@
       renderBoard();
     });
 
-    $('rev-first').addEventListener('click', () => goToReviewPly(-1));
-    $('rev-prev').addEventListener('click', () => goToReviewPly(state.reviewIndex - 1));
-    $('rev-next').addEventListener('click', () => goToReviewPly(state.reviewIndex + 1));
-    $('rev-next-mistake').addEventListener('click', () => {
-      const nextFix = state.reviewData.findIndex((d, i) => i > state.reviewIndex && d.isMilo && (d.cls.key === 'mistake' || d.cls.key === 'blunder'));
-      if (nextFix >= 0) goToReviewPly(nextFix);
-      else showToast('No more mistakes ahead—nice job!');
-    });
+    // Full-game steppers removed — Ollie navigates strictly via the 3-Move Checkup cards
 
     $('btn-show-best').addEventListener('click', () => {
       if (state.mode !== 'review' || state.reviewIndex < 0) return;
@@ -3146,7 +3266,43 @@
       renderParentModal();
       $('parent-modal').classList.remove('hidden');
     });
-    $('btn-parent-close').addEventListener('click', () => $('parent-modal').classList.add('hidden'));
+    $('btn-parent-close').addEventListener('click', () => {
+      $('parent-modal').classList.add('hidden');
+      updateDailyTimerUI();
+    });
+
+    $('btn-limit-parent').addEventListener('click', () => {
+      $('daily-limit-modal').classList.add('hidden');
+      renderParentModal();
+      $('parent-modal').classList.remove('hidden');
+    });
+
+    $('btn-save-limit').addEventListener('click', () => {
+      const mins = Math.max(5, Math.min(120, parseInt($('input-daily-limit').value, 10) || DEFAULT_DAILY_LIMIT_MIN));
+      state.dailyTimer.limitMinutes = mins;
+      safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+      updateDailyTimerUI();
+      renderParentModal();
+      showToast(`Daily limit set to ${mins} minutes/day`);
+    });
+
+    $('btn-bonus-5m').addEventListener('click', () => {
+      state.dailyTimer.bonusSeconds = (state.dailyTimer.bonusSeconds || 0) + 300;
+      safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+      updateDailyTimerUI();
+      renderParentModal();
+      showToast('+5 bonus minutes added for today!');
+    });
+
+    $('btn-reset-today-timer').addEventListener('click', () => {
+      state.dailyTimer.usedSeconds = 0;
+      state.dailyTimer.bonusSeconds = 0;
+      state.warnedTwoMin = false;
+      safeSet(STORAGE_KEYS.DAILY_TIMER, state.dailyTimer);
+      updateDailyTimerUI();
+      renderParentModal();
+      showToast("Today's timer reset to full allowance");
+    });
 
     $('btn-calibrate-elo').addEventListener('click', () => {
       const val = Math.max(300, Math.min(1400, parseInt($('input-start-elo').value, 10) || DEFAULT_START_ELO));
@@ -3242,6 +3398,7 @@
     bindEvents();
     renderBoard();
     updateEvalBar(0);
+    startDailyTimerLoop();
   }
 
   if (document.readyState === 'loading') {
