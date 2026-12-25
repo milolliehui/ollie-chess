@@ -234,7 +234,111 @@
     }
     .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-  </style>
+  
+/* === UI/UX Pro Max Design System Polish === */
+:root {
+  --focus-ring: #4f46e5;
+}
+html, body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+button, [role="button"], a {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+.ui-svg {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .touch-btn, .btn-primary, .btn-light, .btn-parent {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+#btn-voice-toggle, #btn-theme-toggle, #btn-parent-open, #btn-hint, #btn-undo, #btn-flip, #btn-ask-why {
+  min-height: 38px;
+}
+@media (max-width: 640px) {
+  #btn-hint, #btn-undo, #btn-flip, #btn-ask-why, #btn-new-game, #btn-review-now {
+    min-height: 44px;
+  }
+}
+
+
+</style>
+
+<style id="v6-commercial-style">
+/* === v6.0 COMMERCIAL ZERO-SCROLL MOBILE EDITION (OLLIE'S CHESS COACH) === */
+:root {
+  --v6-green: #58cc02; --v6-green-d: #46a302;
+  --v6-sky: #1cb0f6; --v6-sky-d: #0e8bc7;
+  --v6-amber: #ff9600; --v6-amber-d: #d97706;
+}
+body {
+  background: linear-gradient(180deg, #fffaf0 0%, #f0f9ff 100%) !important;
+  overscroll-behavior-y: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+header.sticky {
+  padding: 6px 12px !important;
+  background: rgba(255,255,255,0.94) !important;
+  backdrop-filter: blur(12px) !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+  box-shadow: 0 3px 0 rgba(15,23,42,0.05) !important;
+}
+button, .btn {
+  border-radius: 14px !important;
+  font-weight: 800 !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+}
+button:not(:disabled):active {
+  transform: translateY(2px) !important;
+}
+.bg-emerald-600, .bg-green-600, .bg-emerald-500 {
+  background: linear-gradient(180deg, #65d60a, #58cc02) !important;
+  border-bottom: 4px solid #46a302 !important;
+  box-shadow: 0 2px 6px rgba(88,204,2,0.22) !important;
+}
+.bg-blue-600, .bg-sky-600, .bg-indigo-600 {
+  background: linear-gradient(180deg, #38bdf8, #1cb0f6) !important;
+  border-bottom: 4px solid #0e8bc7 !important;
+  box-shadow: 0 2px 6px rgba(28,176,246,0.22) !important;
+}
+.bg-amber-500, .bg-orange-500 {
+  background: linear-gradient(180deg, #ffb020, #ff9600) !important;
+  border-bottom: 4px solid #d97706 !important;
+}
+@media (max-width: 640px) {
+  header.sticky .text-xl, header.sticky h1 { font-size: 1rem !important; line-height: 1.2 !important; }
+  header.sticky .text-xs, header.sticky p { display: none !important; }
+  main { padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; gap: 8px !important; }
+  #board-wrap, .board-container, [id*="board"] {
+    max-width: min(350px, 92vw, 46dvh) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  .rounded-2xl, .rounded-xl { border-radius: 18px !important; }
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -269,11 +373,11 @@
       <!-- Utility Controls -->
       <div class="flex items-center gap-1.5">
         <button id="btn-voice-toggle" title="Toggle Voice Coach" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1">
-          <span id="voice-icon">🔊</span><span class="hidden sm:inline">Voice</span>
+          <span id="voice-icon" class="inline-flex items-center"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span class="hidden sm:inline">Voice</span>
         </button>
-        <button id="btn-theme-toggle" title="Switch Board Colour" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">🎨</button>
+        <button id="btn-theme-toggle" title="Switch Board Colour" aria-label="Switch Board Colour" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></button>
         <button id="btn-parent-open" title="Parent Progress &amp; Vertex AI Setup" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1">
-          <span>🔒</span><span class="hidden md:inline">Parent</span>
+          <span class="inline-flex items-center"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span class="hidden md:inline">Parent</span>
         </button>
       </div>
     </div>
@@ -333,9 +437,9 @@
 
           <!-- Quick Board Controls -->
           <div class="flex items-center gap-1.5">
-            <button id="btn-hint" class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100">💡 Hint</button>
-            <button id="btn-undo" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">↩️ Undo</button>
-            <button id="btn-flip" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">🔄</button>
+            <button id="btn-hint" class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+            <button id="btn-undo" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg> Undo</button>
+            <button id="btn-flip" title="Flip Board" aria-label="Flip Board" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
           </div>
         </div>
       </div>
@@ -353,7 +457,7 @@
                   <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Coach Hoot</span>
                   <span id="coach-badge" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full"></span>
                 </div>
-                <button id="btn-speak-now" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">🔊 Read</button>
+                <button id="btn-speak-now" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Read</button>
               </div>
               <p id="coach-message" class="text-sm text-slate-800 leading-relaxed font-medium">
                 Hi Ollie! Your Next Challenge is ready below. Tap any piece to start playing—every win helps you level up to tougher opponents!
@@ -363,7 +467,7 @@
               <div id="retry-bar" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 <span id="retry-status-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">🎯 Try a better move on the board!</span>
                 <button id="btn-show-best" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Show Best Move</button>
-                <button id="btn-ask-why" class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100">✨ Ask Coach Why</button>
+                <button id="btn-ask-why" class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg> Ask Coach Why</button>
               </div>
             </div>
           </div>
@@ -400,10 +504,10 @@
 
           <div class="flex items-center gap-2 pt-1">
             <button id="btn-new-game" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm">
-              ▶ Start New Game
+              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg> Start New Game
             </button>
             <button id="btn-review-now" class="py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm disabled:opacity-40" disabled>
-              🔍 Review Game
+              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Review Game
             </button>
           </div>
 
@@ -426,7 +530,7 @@
               <div id="quick-review-dots" class="flex items-center gap-1 text-base"></div>
             </div>
             <button id="btn-quick-next" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">
-              Next Key Move ▶
+              Next Key Move <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             </button>
           </div>
 
@@ -455,9 +559,9 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="btn-puz-hint" class="flex-1 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">💡 Hint</button>
-            <button id="btn-puz-solution" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">👁 Show Answer</button>
-            <button id="btn-puz-next" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Next Puzzle ▶</button>
+            <button id="btn-puz-hint" class="flex-1 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg> Hint</button>
+            <button id="btn-puz-solution" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Show Answer</button>
+            <button id="btn-puz-next" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Next Puzzle <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
           </div>
 
           <div id="puzzle-list" class="h-44 overflow-y-auto thin-scroll flex flex-col gap-1.5"></div>
@@ -485,7 +589,7 @@
       <p id="go-progression-note" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mb-4"></p>
       <div class="flex flex-col gap-2">
         <button id="btn-go-review" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm">
-          🔍 Quick 3-Move Checkup with Coach Hoot
+          <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Quick 3-Move Checkup with Coach Hoot
         </button>
         <button id="btn-go-rematch" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
           ⚡ Play Next Challenge
@@ -507,10 +611,10 @@
       </div>
       <div class="flex flex-col gap-2">
         <button id="btn-limit-extend15" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm">
-          🔒 Parent: Extend +15 Minutes
+          <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Parent: Extend +15 Minutes
         </button>
         <button id="btn-limit-parent" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-          🔒 Open Parent Settings
+          <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Open Parent Settings
         </button>
       </div>
     </div>
@@ -540,7 +644,7 @@
           <h3 class="text-base font-extrabold text-slate-900">Parent Progress &amp; Calibration</h3>
           <p class="text-xs text-slate-500">Silent analytics &amp; adaptive Elo controls — hidden from Ollie's play screen</p>
         </div>
-        <button id="btn-parent-close" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+        <button id="btn-parent-close" aria-label="Close Parent Settings" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 inline-flex items-center justify-center"><svg class="ui-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <!-- KPI Summary -->
@@ -3470,7 +3574,7 @@
     $('btn-voice-toggle').addEventListener('click', () => {
       voiceEnabled = !voiceEnabled;
       safeSet(STORAGE_KEYS.VOICE, voiceEnabled);
-      $('voice-icon').textContent = voiceEnabled ? '🔊' : '🔇';
+      $('voice-icon').innerHTML = voiceEnabled ? '<svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>' : '<svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
       if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       showToast(voiceEnabled ? 'Voice Coach ON' : 'Voice Coach Muted');
     });
@@ -3777,7 +3881,7 @@
   // =========================================================================
   function initApp() {
     if (safeGetRaw(STORAGE_KEYS.THEME, 'green') === 'blue') document.body.classList.add('theme-blue');
-    $('voice-icon').textContent = voiceEnabled ? '🔊' : '🔇';
+    $('voice-icon').innerHTML = voiceEnabled ? '<svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>' : '<svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
     $('hdr-gems').textContent = `💎 ${state.gems}`;
     updateCloudBadge();
     updateBlunderPill();
@@ -3817,5 +3921,49 @@
   }
 })();
 </script>
+
+<script id="v6-commercial-sfx">
+(function() {
+  if (window.__v6CommercialReady) return;
+  window.__v6CommercialReady = true;
+  var _actx = null;
+  function getCtx() {
+    if (!_actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) _actx = new AC();
+    }
+    if (_actx && _actx.state === 'suspended') { try { _actx.resume(); } catch(_) {} }
+    return _actx;
+  }
+  window.playV6Sfx = function(type) {
+    try {
+      var ctx = getCtx();
+      if (!ctx) return;
+      var now = ctx.currentTime;
+      var notes = type === 'win' ? [523.25, 659.25, 783.99, 1046.5]
+                : type === 'wrong' ? [260, 210]
+                : type === 'tap' ? [620]
+                : [587.33, 880];
+      notes.forEach(function(freq, i) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type === 'wrong' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.085);
+        gain.gain.setValueAtTime(0.001, now + i * 0.085);
+        gain.gain.exponentialRampToValueAtTime(type === 'tap' ? 0.06 : 0.14, now + i * 0.085 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + (type === 'tap' ? 0.07 : 0.22));
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + i * 0.085);
+        osc.stop(now + i * 0.085 + 0.26);
+      });
+    } catch (_) {}
+  };
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, .btn, .tab-btn') : null;
+    if (btn && !btn.disabled) window.playV6Sfx('tap');
+  }, { passive: true });
+})();
+</script>
+
 </body>
 </html>
